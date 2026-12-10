@@ -1,0 +1,123 @@
+-- retrieving the whole data table
+SELECT *
+FROM cosales.sales.coffdata;
+
+--limiting data to 10 rows
+SELECT *
+FROM cosales.sales.coffdata
+limit 10;
+
+--Check all columns are in the correct format
+SELECT 
+        transaction_id,
+        unit_price,
+        --CAST(Unit_price AS DOUBLE)
+        CAST(REPLACE(unit_price,',','.')AS DOUBLE) AS unit_price
+FROM    cosales.sales.coffdata;
+
+--  SELECT
+--      --date_format(transaction_time; 'HH:mm:ss') AS trans_time
+--      --CAST(transaction_time AS time) AS trans_time
+--  FROM cosales.sales.coffdata;
+
+-- Check number of records
+SELECT 
+    COUNT(*) AS total_records
+FROM cosales.sales.coffdata;
+
+--Check for duplicates (It must be on a row basis, and not column-basis)
+SELECT *,
+    COUNT(*) AS duplicate_count
+FROM cosales.sales.coffdata
+GROUP BY ALL
+HAVING COUNT(*) > 1;    --No duplicates found
+
+--Check for Null values
+SELECT *
+FROM cosales.sales.coffdata
+WHERE transaction_id IS NULL OR transaction_date IS NULL OR transaction_time IS NULL OR transaction_qty IS NULL OR store_id IS NULL OR store_location IS NULL OR product_id is Null OR unit_price IS NULL OR product_category IS NULL OR product_type IS NULL OR product_detail IS NULL;
+--No null values found
+
+---------------------------------------------------------------------------------------------------------------------
+
+--1. TOTAL REVENUE
+SELECT  SUM(transaction_qty * (CAST(REPLACE(unit_price,',','.')AS DECIMAL(10,2)))) total_revenue
+FROM    cosales.sales.coffdata;
+
+--2. TOTAL REVENUE PER PRODUCT CATEGORY
+SELECT  product_category,
+        SUM(transaction_qty * (CAST(REPLACE(unit_price,',','.')AS DECIMAL(10,2)))) total_revenue
+FROM    cosales.sales.coffdata
+GROUP BY ALL;
+
+--3. TOTAL REVENUE PER PRODUCT CATEGORY AND PRODUCT DETAILS
+SELECT  product_category,
+        product_detail,
+        SUM(transaction_qty * (CAST(REPLACE(unit_price,',','.')AS DECIMAL(10,2)))) total_revenue
+FROM    cosales.sales.coffdata
+GROUP BY ALL
+ORDER BY product_category;
+
+--4. TOTAL REVENUE PER PRODUCT TYPE
+SELECT  product_type,
+        SUM(transaction_qty * (CAST(REPLACE(unit_price,',','.')AS DECIMAL(10,2)))) total_revenue
+FROM    cosales.sales.coffdata
+GROUP BY ALL;
+
+--5. TOTAL UNITS SOLD
+SELECT  SUM(transaction_qty) total_unit_sold
+FROM    cosales.sales.coffdata;
+
+--6. TOTAL REVENUE PER STORE LOCATION
+SELECT  store_location,
+        SUM(transaction_qty * (CAST(REPLACE(unit_price,',','.')AS DECIMAL(10,2)))) total_revenue
+FROM    cosales.sales.coffdata
+GROUP BY ALL;
+
+-- TOTAL REVENUE BASED ON THE TIME OF THE DAY
+--EARLIEST AND LATEST TRANSACTION TIME
+SELECT  MIN(transaction_time),
+        MAX(transaction_time)
+FROM    cosales.sales.coffdata;
+
+    --6am - 11:59:59 > Morning
+    --12pm - 16:59:59 > Afternoon
+    --17pm - 19:59:59 > Evening
+    --After 20pm > Night
+
+SELECT  
+        transaction_time,
+        product_category,
+        CASE
+            WHEN transaction_time BETWEEN '06:00:00' AND '11:59:59' THEN 'Morning'
+            WHEN transaction_time BETWEEN '12:00:00' AND '16:59:59' THEN 'Afternoon'
+            WHEN transaction_time BETWEEN '17:00:00' AND '19:59:59' THEN 'Evening'
+            ELSE 'Night'
+        END AS time_bucket,
+        SUM(transaction_qty * (CAST(REPLACE(unit_price,',','.')AS DECIMAL(10,2)))) total_revenue
+FROM cosales.sales.coffdata
+GROUP BY ALL;
+
+--8. NUMBER OF TRANSACTION PER TIME BUCKET
+
+SELECT  
+            CASE
+            WHEN transaction_time BETWEEN '06:00:00' AND '11:59:59' THEN 'Morning'
+            WHEN transaction_time BETWEEN '12:00:00' AND '16:59:59' THEN 'Afternoon'
+            WHEN transaction_time BETWEEN '17:00:00' AND '19:59:59' THEN 'Evening'
+            ELSE 'Night'
+        END AS time_bucket,
+        COUNT(transaction_qty) total_transactions
+FROM cosales.sales.coffdata
+GROUP BY ALL;
+
+--9. DATE EXTRACTION (MONTH_NAME,MONTH_ID,DAY_NAME)
+
+SELECT
+        transaction_date,
+        MONTHNAME(transaction_date) AS month_name,
+        MONTH(transaction_date) AS month_number,
+        DATE_FORMAT(transaction_date, 'yyyy-MMM') AS month_id,
+        DAYNAME(transaction_date) AS day_name,
+        DAYOFWEEK(transaction_date) AS day_number
+FROM cosales.sales.coffdata;
